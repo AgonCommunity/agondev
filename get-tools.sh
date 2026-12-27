@@ -65,7 +65,7 @@ for archive in ("tools.tar.gz", "binutils.tar.gz"):
     if not count:
         sys.exit(f"No tools found in {archive}")
 PY
-unzip -qjn "$tmp/llvm.zip" '*/ez80-clang' '*/ez80-link' -d "$tmp/bin"
+unzip -qjn "$tmp/llvm.zip" 'ez80-clang' 'ez80-link' -d "$tmp/bin"
 chmod 755 "$tmp/bin/ez80-clang" "$tmp/bin/ez80-link"
 
 # Replace the entire directory, including hidden files and stale subdirectories.
