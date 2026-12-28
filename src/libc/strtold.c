@@ -145,17 +145,17 @@ long double strtold(const char *start,char **end)
         if (!any) return 0;
         if (hex) scale*=4;
         if (tolower((unsigned char)*p)==(hex ? 'p' : 'e')) {
-            const char *q=p+1;
+            const unsigned char *q=(const unsigned char *)p+1;
             int minus=*q=='-';
             if (minus || *q=='+') ++q;
-            if (isdigit((unsigned char)*q)) {
+            if (isdigit(*q)) {
                 long n=0;
                 do {
                     if (n<100000000L) n=n*10+(*q-'0');
                     ++q;
-                } while (isdigit((unsigned char)*q));
+                } while (isdigit(*q));
                 scale+=minus ? -n : n;
-                p=q;
+                p=(const char *)q;
             }
         }
         result=convert(&a,digits,scale,hex,sticky);

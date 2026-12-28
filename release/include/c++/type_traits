@@ -197,19 +197,19 @@ template<class _Tp> struct remove_reference<_Tp&>  : type_identity<_Tp> {};
 template<class _Tp> struct remove_reference<_Tp&&> : type_identity<_Tp> {};
 template<class _Tp> using remove_reference_t = typename remove_reference<_Tp>::type;
 
-template<class _Tp> auto __add_pointer(int) -> type_identity<_Tp*>;
-template<class _Tp> auto __add_pointer(...) -> type_identity<_Tp>;
-template<class _Tp> using add_pointer = decltype(__add_pointer<_Tp>(0));
+template<class _Tp> auto __agon_add_pointer(int) -> type_identity<_Tp*>;
+template<class _Tp> auto __agon_add_pointer(...) -> type_identity<_Tp>;
+template<class _Tp> using add_pointer = decltype(__agon_add_pointer<_Tp>(0));
 template<class _Tp> using add_pointer_t = typename add_pointer<_Tp>::type;
 
-template<class _Tp> auto __add_lvalue_reference(int) -> type_identity<_Tp&>;
-template<class _Tp> auto __add_lvalue_reference(...) -> type_identity<_Tp>;
-template<class _Tp> using add_lvalue_reference = decltype(__add_lvalue_reference<_Tp>(0));
+template<class _Tp> auto __agon_add_lvalue_reference(int) -> type_identity<_Tp&>;
+template<class _Tp> auto __agon_add_lvalue_reference(...) -> type_identity<_Tp>;
+template<class _Tp> using add_lvalue_reference = decltype(__agon_add_lvalue_reference<_Tp>(0));
 template<class _Tp> using add_lvalue_reference_t = typename add_lvalue_reference<_Tp>::type;
 
-template<class _Tp> auto __add_rvalue_reference(int) -> type_identity<_Tp&&>;
-template<class _Tp> auto __add_rvalue_reference(...) -> type_identity<_Tp>;
-template<class _Tp> using add_rvalue_reference = decltype(__add_rvalue_reference<_Tp>(0));
+template<class _Tp> auto __agon_add_rvalue_reference(int) -> type_identity<_Tp&&>;
+template<class _Tp> auto __agon_add_rvalue_reference(...) -> type_identity<_Tp>;
+template<class _Tp> using add_rvalue_reference = decltype(__agon_add_rvalue_reference<_Tp>(0));
 template<class _Tp> using add_rvalue_reference_t = typename add_rvalue_reference<_Tp>::type;
 
 // <utility> functions:

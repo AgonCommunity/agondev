@@ -1,9 +1,9 @@
 #include <math.h>
-#include "binary32.h"
 
 float fabsf(float x)
 {
-    Value v = {.f = x};
-    v.u &= 0x7fffffffUL;
-    return v.f;
+    // A full-width mask is lowered to a recursive fabsf call by eZ80 LLVM.
+    volatile unsigned char *bytes = (volatile unsigned char *)&x;
+    bytes[sizeof x - 1] &= 0x7f;
+    return x;
 }

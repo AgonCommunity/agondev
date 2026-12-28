@@ -2,7 +2,11 @@
 
 long double fabsl(long double x)
 {
-    return (Wide){.bits=(Wide){.f=x}.bits & 0x7fffffffffffffffULL}.f;
+    // A full-width mask is lowered to a recursive fabsl call by eZ80 LLVM.
+    // Clear the sign byte in place on this little-endian binary64 target.
+    volatile unsigned char *bytes = (volatile unsigned char *)&x;
+    bytes[sizeof x - 1] &= 0x7f;
+    return x;
 }
 
 double fabs(double) __attribute__((alias("fabsl")));

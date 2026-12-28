@@ -37,6 +37,13 @@ int main(void) {
     CHECK(remainderl(a,b)==-1);
     CHECK(floorl(-a/b)==-2 && ceill(-a/b)==-1);
     CHECK(RAW(ldexpl(one,-1074))==1);
+    /* Force library calls so compiler intrinsics cannot hide recursion. */
+    long double (*volatile abs64)(long double)=fabsl;
+    float (*volatile abs32)(float)=fabsf;
+    CHECK(RAW(abs64(-0.0L))==0);
+    CHECK(abs64(-a)==a && abs32(-1.5f)==1.5f);
+    CHECK(RAW(nextafterl(one,-one))==0x3fefffffffffffffULL);
+    CHECK(RAW(nextafterl(0.0L,-one))==0x8000000000000001ULL);
     CHECK(RAW(nextafterl(one,b))==0x3ff0000000000001ULL);
     CHECK(isinf(one/(one-one)) && isnan(sqrtl(-one)) && isfinite(ulp));
     CHECK(isnormal(one) && !isnormal(0x1p-1074L));

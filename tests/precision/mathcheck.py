@@ -19,7 +19,10 @@ def build(card,code,cpp=False):
     (card/'Makefile').write_text((HERE/'Makefile').read_text())
     env=dict(os.environ,PATH=str(ROOT/'release/bin')+os.pathsep+os.environ['PATH'])
     subprocess.run(['make','-s'],cwd=card,env=env,check=True,stdout=subprocess.DEVNULL)
-    (card/'bin/autoexec.txt').write_text('test\n')
+    # MOS 3 looks for its startup script under /mos.
+    (card/'bin/mos').mkdir(exist_ok=True)
+    for folder in (card/'bin', card/'bin/mos'):
+        (folder/'autoexec.txt').write_text('test\n')
     return (card/'bin/test.bin').stat().st_size
 
 

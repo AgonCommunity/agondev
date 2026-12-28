@@ -18,7 +18,7 @@ def check_exports():
     if not functions:
         raise RuntimeError("No math declarations found")
     archive = "libagon.a"
-    nm = release / "bin/ez80-none-elf-nm"
+    nm = release / "bin/z80-none-elf-nm"
     text = subprocess.check_output(
         [nm, "-g", release / "lib" / archive], text=True)
     counts = Counter(re.findall(r"^[0-9a-fA-F]+ T _(\w+)$", text, re.M))
