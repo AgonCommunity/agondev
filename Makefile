@@ -113,4 +113,4 @@ check-libagon: $(LIBAGON) $(CHECK_MAIN) $(CHECK_SCRIPT)
 	    $(CHECK_MAIN) --whole-archive $(LIBAGON) --no-whole-archive
 
 $(OBJS): Makefile $(wildcard $(SRC_DIR)/softfloat/*.h $(SRC_DIR)/libmath64/*.h $(SRC_DIR)/libmath/*.h $(RELEASE_INC_DIR)/*.h)
-$(BUILD_DIR)/libc/nanoprintf.o: $(SRC_DIR)/libc/nanoprintf.h $(SRC_DIR)/libc/format_float.h
+$(BUILD_DIR)/libc/nanoprintf.o $(BUILD_DIR)/libc/printf.o: $(SRC_DIR)/libc/nanoprintf.h

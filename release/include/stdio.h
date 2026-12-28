@@ -99,7 +99,7 @@ int vprintf(const char *__restrict format, va_list va)
 
 int vsprintf(char *__restrict buffer, const char *__restrict format,
     va_list va)
-    __attribute__((format(__printf__, 1, 0)));
+    __attribute__((format(__printf__, 2, 0)));
 
 int snprintf(char* buffer, size_t count, const char *__restrict format, ...)
     __attribute__((format(__printf__, 3, 4)));
