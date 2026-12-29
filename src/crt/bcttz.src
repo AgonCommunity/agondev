@@ -1,0 +1,16 @@
+	.assume	adl=1
+	.section	.text
+	.global	__bcttz
+; Count trailing zero bits in A. The initial carry supplies a sentinel
+; so zero returns 8. INC HL preserves the carry from RRA.
+__bcttz:
+	push	hl
+	scf
+	sbc	hl, hl
+.Lbcttz_loop:
+	rra
+	inc	hl
+	jr	nc, .Lbcttz_loop
+	ld	a, l
+	pop	hl
+	ret
