@@ -1,7 +1,18 @@
 #!/bin/sh
+# Usage: ./get-tools.sh [--prerelease] [platform]
+# --prerelease selects the newest published LLVM prerelease only.
 # Requires curl, python3 and unzip. Run from any directory.
 set -eu
 cd -P "$(dirname "$0")"
+llvm_channel=latest
+if [ "${1:-}" = --prerelease ]; then
+    llvm_channel=prerelease
+    shift
+fi
+if [ "$#" -gt 1 ]; then
+    echo "Usage: $0 [--prerelease] [platform]" >&2
+    exit 1
+fi
 # An explicit platform installs tools for packaging without executing them.
 case "${1:-}" in
     "") platform="$(uname -s)_$(uname -m)" ;;
@@ -20,26 +31,53 @@ mkdir "$tmp/bin"
 
 download() {
     repo=$1
-    echo "Finding latest $repo for $platform..."
-    curl -fsSL --retry 3 "https://api.github.com/repos/envenomator/$repo/releases/latest" -o "$tmp/latest.json"
-    url=$(python3 - "$tmp/latest.json" "$2" <<'PY'
-import fnmatch, json, sys
-with open(sys.argv[1]) as f:
-    assets = json.load(f)["assets"]
+    channel=${4:-latest}
+    if [ "$channel" = prerelease ]; then
+        label=prerelease
+    else
+        label="latest stable release"
+    fi
+    echo "Finding $repo $label for $platform..."
+    url=$(python3 - "https://api.github.com/repos/AgonCommunity/$repo/releases" "$2" "$channel" "$tmp/tag" <<'PY'
+import fnmatch, json, subprocess, sys
+
+def fetch(url):
+    return json.loads(subprocess.check_output(["curl", "-fsSL", "--retry", "3", url]))
+
+endpoint, pattern, channel, tag_file = sys.argv[1:]
+if channel == "latest":
+    release = fetch(endpoint + "/latest")
+else:
+    candidates = []
+    page = 1
+    while True:
+        releases = fetch(f"{endpoint}?per_page=100&page={page}")
+        candidates.extend(r for r in releases if r["prerelease"] and not r["draft"])
+        if len(releases) < 100:
+            break
+        page += 1
+    if not candidates:
+        sys.exit("No published LLVM prerelease found")
+    release = max(candidates, key=lambda r: r["published_at"])
+
+assets = release["assets"]
 matches = [a["browser_download_url"] for a in assets
-           if fnmatch.fnmatchcase(a["name"], sys.argv[2])]
+           if fnmatch.fnmatchcase(a["name"], pattern)]
 if len(matches) != 1:
-    sys.exit(f"Expected one asset matching {sys.argv[2]}, found {len(matches)}")
+    sys.exit(f"Expected one asset matching {pattern}, found {len(matches)}")
+with open(tag_file, "w") as f:
+    print(release["tag_name"], file=f)
 print(matches[0])
 PY
     )
-    echo "Downloading ${url##*/}"
+    read -r tag < "$tmp/tag"
+    echo "Downloading $repo $label (tag $tag): ${url##*/}"
     curl -fsSL --retry 3 "$url" -o "$tmp/$3"
 }
 
 download agondev-tools "agondev-tools_${platform}.tar.gz" tools.tar.gz
 download binutils-gdb "binutils_${platform}_*.tar.gz" binutils.tar.gz
-download llvm-project "ez80-clang_${platform}_*.zip" llvm.zip
+download llvm-project "ez80-clang_${platform}_*.zip" llvm.zip "$llvm_channel"
 
 # Flatten regular files and resolve tar hard links without extracting other paths.
 python3 - "$tmp" <<'PY'
