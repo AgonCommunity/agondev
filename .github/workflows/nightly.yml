@@ -2,59 +2,74 @@ name: Nightly release
 
 on:
   schedule:
-    - cron: '0 0 * * *' # Midnight UTC
+    - cron: '0 23 * * *' # Midnight CET (UTC+1 year-round)
+  workflow_dispatch:
 
-concurrency: nightly-release
+concurrency:
+  group: nightly-release
+  cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  nightly:
-    runs-on: ubuntu-22.04
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: master
           persist-credentials: false
-      - id: check
-        name: Compare master with the last nightly
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          commit=$(git rev-parse HEAD)
-          previous=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/nightly" \
-            --jq '.[] | select(.ref == "refs/tags/nightly") | .object.sha')
-          if [[ "$commit" != "$previous" ]]; then
-            echo "commit=$commit" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Build all release archives
-        if: steps.check.outputs.commit != ''
-        run: bash .github/build-release.sh
-      - name: Publish nightly prerelease
-        if: steps.check.outputs.commit != ''
+      - name: Build all release archives with prerelease LLVM
+        run: bash .github/build-release.sh --prerelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightly-archives
+          path: agondev-*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: nightly-archives
+      - name: Publish rolling nightly prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          COMMIT: ${{ steps.check.outputs.commit }}
+        shell: bash
         run: |
-          cat > notes.md <<'NOTES'
-          This release is automatically built from the master branch. Use only if you want a bleeding-edge toolchain.
+          archives=(agondev-{linux_x86_64,linux_aarch64,darwin_arm64}.tar.gz)
+          for archive in "${archives[@]}"; do
+            tar -tzf "$archive" >/dev/null
+          done
+
+          title='AGON dev C/C++ toolchain (Nightly build)'
+          cat > notes.md <<NOTES
+          Built from $GITHUB_SHA with prerelease LLVM for testing.
+          [Build log]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID)
 
           ## Release binaries
           | System                     | Image name                     |
           |----------------------------|--------------------------------|
           | Linux x86_64               | agondev-linux_x86_64.tar.gz    |
-          | Linux arm64 (Raspberry PI) | agondev-linux_aarch64.tar.gz   |
-          | MacOS Darwin arm64         | agondev-darwin_arm64.tar.gz    |
+          | Linux arm64 (Raspberry Pi) | agondev-linux_aarch64.tar.gz   |
+          | macOS Darwin arm64         | agondev-darwin_arm64.tar.gz    |
           NOTES
-          title='AGON dev C/C++ toolchain (Nightly build)'
+
           if gh release view nightly >/dev/null; then
-            gh release upload nightly --clobber agondev-*.tar.gz
+            gh release upload nightly --clobber "${archives[@]}"
             gh release edit nightly --title "$title" --notes-file notes.md --prerelease
-            # Advance the change marker only after all assets are uploaded.
-            gh api "repos/$GH_REPO/git/refs/tags/nightly" --method PATCH -f sha="$COMMIT" -F force=true
+            gh api "repos/$GH_REPO/git/refs/tags/nightly" --method PATCH -f sha="$GITHUB_SHA" -F force=true
           else
-            gh release create nightly --target "$COMMIT" --prerelease --title "$title" \
-              --notes-file notes.md agondev-*.tar.gz
+            gh release create nightly --target "$GITHUB_SHA" --prerelease --title "$title" \
+              --notes-file notes.md "${archives[@]}"
           fi
