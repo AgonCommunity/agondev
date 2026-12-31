@@ -26,6 +26,11 @@ TARGET=ez80-none-elf
 ## Compiler
 override CC := $(TOOLBINDIR)/ez80-clang
 CFLAGS=-mllvm -z80-gas-style -B$(TOOLBINDIR)/z80-none-elf- -fno-integrated-as -fno-addrsig -Xclang -mdouble=64 -nostdinc -I$(PROJECTINCLUDEDIR) -isystem $(INCLUDEDIR) -target $(TARGET) -DAGONDEV -Oz -mllvm -split-spill-mode=size -Wa,-march=$(ARCH) -fno-threadsafe-statics -fcolor-diagnostics
+# Temporary Clang 22 workaround for costly variable shifts in small switches.
+ifneq ($(filter 22.%,$(shell $(CC) -dumpversion)),)
+MIN_BIT_TEST_CMPS ?= 4
+CFLAGS += -mllvm -min-bit-test-cmps=$(MIN_BIT_TEST_CMPS)
+endif
 CXXFLAGS=$(CFLAGS) -isystem $(INCLUDEDIR)/c++
 
 ## Assembler

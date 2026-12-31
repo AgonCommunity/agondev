@@ -25,11 +25,16 @@ Return Value
 size_t fwrite(const void *__restrict ptr, size_t size, size_t count, FILE *__restrict stream)
 {
     if (!size || !count || !stream || stream == stdin) return 0;
-    size_t len = size * count;
-    if (len / size != count)
+    /* Byte transfers cannot overflow and need no element-count division. */
+    size_t len = count;
+    if (size != 1)
     {
-        stream->err = 1;
-        return 0;
+        len = size * count;
+        if (len / size != count)
+        {
+            stream->err = 1;
+            return 0;
+        }
     }
 
     /* Preserve the selected stream and translate LF exactly as fputc does. */
@@ -45,5 +50,5 @@ size_t fwrite(const void *__restrict ptr, size_t size, size_t count, FILE *__res
         nbytes = mos_fwrite(stream->fhandle, (char *)ptr, len);
         if (nbytes != len) stream->err = 1;
     }
-    return nbytes / size;
+    return size == 1 ? nbytes : nbytes / size;
 }
