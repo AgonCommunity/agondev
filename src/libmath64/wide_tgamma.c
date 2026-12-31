@@ -18,9 +18,15 @@
  */
 
 #include "fdlibm.h"
+#include <fenv.h>
 
         long double tgammal(long double x)
 {
+        if (x == 0) return 1.0L / x;
+        if (x < 0 && x == truncl(x)) {
+            feraiseexcept(FE_INVALID);
+            return NAN;
+        }
         int signgam_local;
         long double y = expl(lgamma_r(x, &signgam_local));
         if (signgam_local < 0)

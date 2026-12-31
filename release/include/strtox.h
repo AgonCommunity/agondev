@@ -111,7 +111,7 @@ STRTOX_TYPE STRTOX_NAME(const char *nptr, char **endptr, int base)
     unsigned char b;
     const char *s;
     bool neg;
-    char any;
+    signed char any;
 
     if (base < 0 || base > 36)
     {
@@ -142,13 +142,16 @@ STRTOX_TYPE STRTOX_NAME(const char *nptr, char **endptr, int base)
         c = *s++;
     }
 
-    if ((b == 0 || b == 16) && c == '0' && (*s == 'x' || *s == 'X'))
+    /* Without a following digit only the initial zero was converted. */
+    if ((b == 0 || b == 16) && c == '0' && (*s == 'x' || *s == 'X') &&
+        isxdigit((unsigned char)s[1]))
     {
         c = s[1];
         s += 2;
         b = 16;
     }
-    else if ((b == 0 || b == 2) && c == '0' && (*s == 'b' || *s == 'B'))
+    else if ((b == 0 || b == 2) && c == '0' && (*s == 'b' || *s == 'B') &&
+             (s[1] == '0' || s[1] == '1'))
     {
         c = s[1];
         s += 2;
@@ -202,7 +205,12 @@ STRTOX_TYPE STRTOX_NAME(const char *nptr, char **endptr, int base)
 
     if (any < 0)
     {
+#if STRTOX_SIGNED
         acc = neg ? STRTOX_MIN : STRTOX_MAX;
+#else
+        /* Unsigned overflow saturates before applying any leading sign. */
+        acc = STRTOX_MAX;
+#endif
         errno = ERANGE;
     }
     else if (neg)

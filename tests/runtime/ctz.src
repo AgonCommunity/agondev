@@ -1,0 +1,35 @@
+	.assume adl=1
+	.section .text
+	.global _byte_ctz
+; Bridge the stack-based C ABI to __bcttz's A input and output.
+_byte_ctz:
+	ld hl,3
+	add hl,sp
+	ld a,(hl)
+	call __bcttz
+	ld hl,0
+	ld l,a
+	ret
+
+; Clang normally emits MLT inline. Exercise both byte libcalls explicitly.
+; The C argument packs the two factors in bits 15:8 and 7:0.
+	.global _byte_muls
+_byte_muls:
+	ld hl,3
+	add hl,sp
+	ld bc,(hl)
+	ld a,c
+	call __bmuls
+	ld hl,0
+	ld l,a
+	ret
+
+	.global _byte_mulu
+_byte_mulu:
+	ld hl,3
+	add hl,sp
+	ld bc,(hl)
+	call __bmulu
+	ld hl,0
+	ld l,a
+	ret

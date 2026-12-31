@@ -163,3 +163,14 @@ void __close_redir_files( void )
 	if ( stdout->fhandle < FH_STDIN ) fclose( stdout );
 	if ( stderr->fhandle < FH_STDIN ) fclose( stderr );
 }
+
+// Selected by the LDHAS_ARG_PROCESSING linker options.
+int putchar_arg_processing(int c)
+{
+    return fputc(c, stdout);
+}
+
+int getchar_arg_processing(void)
+{
+    return fgetc(stdin);
+}

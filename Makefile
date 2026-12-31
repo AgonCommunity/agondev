@@ -113,4 +113,41 @@ check-libagon: $(LIBAGON) $(CHECK_MAIN) $(CHECK_SCRIPT)
 	    $(CHECK_MAIN) --whole-archive $(LIBAGON) --no-whole-archive
 
 $(OBJS): Makefile $(wildcard $(SRC_DIR)/softfloat/*.h $(SRC_DIR)/libmath64/*.h $(SRC_DIR)/libmath/*.h $(RELEASE_INC_DIR)/*.h)
+$(BUILD_DIR)/libc/strtof.o $(BUILD_DIR)/libc/strtold.o: $(SRC_DIR)/libc/parse_real.h
 $(BUILD_DIR)/libc/nanoprintf.o $(BUILD_DIR)/libc/printf.o: $(SRC_DIR)/libc/nanoprintf.h
+
+# Runtime tests use the same ABI and archive as check-libagon.
+RUNTIME := build/runtime
+.PHONY: runtime-tests check-runtime check-runtime-fat32
+runtime-tests: $(RUNTIME)/suite.bin $(RUNTIME)/moscheck.bin
+
+RUNTIME_DEPS := tests/runtime/mos_io.h tests/runtime/boundaries.h tests/runtime/math_cases.h \
+                tests/runtime/math_vectors.h tests/runtime/integer.py tests/runtime/ctz.src
+$(RUNTIME)/suite.bin: tests/runtime/main.c $(RUNTIME_DEPS) $(LIBAGON) $(CHECK_SCRIPT) Makefile | $(CC)
+	@mkdir -p $(@D)
+	python3 tests/runtime/integer.py $(@D)
+	$(CC) $(CCFLAGS) -Wno-override-module -c $(@D)/integer.ll -o $(@D)/integer.o
+	$(CC) $(CCFLAGS) -I$(@D) -Wall -Wextra -fno-builtin -c $< -o $(@D)/main.o
+	$(AS) $(ASFLAGS) tests/runtime/ctz.src -o $(@D)/ctz.o
+	$(TOOL_DIR)/z80-none-elf-ld --no-undefined \
+	    -defsym=RAM_START=0x040000 -defsym=RAM_SIZE=0x070000 \
+	    -defsym=STACKTOP=0x0B0000 -defsym=_has_exit_handler=0 \
+	    -T $(CHECK_SCRIPT) --oformat binary -o $@ \
+	    $(@D)/main.o $(@D)/integer.o $(@D)/ctz.o $(LIBAGON)
+
+FAB ?= fab-agon-emulator
+check-runtime: runtime-tests
+	python3 tests/runtime/run.py "$(FAB)" $(RUNTIME)/suite.bin $(RUNTIME)/moscheck.bin
+
+check-runtime-fat32: runtime-tests
+	python3 tests/runtime/run.py "$(FAB)" $(RUNTIME)/suite.bin $(RUNTIME)/moscheck.bin --fat32
+
+$(RUNTIME)/moscheck.bin: tests/runtime/moscheck.c $(LIBAGON) $(CHECK_SCRIPT) Makefile | $(CC)
+	@mkdir -p $(@D)
+	$(CC) $(CCFLAGS) -Wall -Wextra -fno-builtin -c $< -o $(@D)/moscheck.o
+	$(TOOL_DIR)/z80-none-elf-ld --no-undefined \
+	    -defsym=RAM_START=0x040000 -defsym=RAM_SIZE=0x070000 \
+	    -defsym=STACKTOP=0x0B0000 -defsym=_has_exit_handler=1 \
+	    -defsym=_parse_option=___arg_processing \
+	    -defsym=_putchar=_putchar_arg_processing -defsym=_getchar=_getchar_arg_processing \
+	    -T $(CHECK_SCRIPT) --oformat binary -o $@ $(@D)/moscheck.o $(LIBAGON)

@@ -2,8 +2,11 @@
 
 long double copysignl(long double x, long double y)
 {
-    const uint64_t sign = 1ULL<<63;
-    return (Wide){.bits=((Wide){.f=x}.bits & ~sign) | ((Wide){.f=y}.bits & sign)}.f;
+    /* Clang 22 lowers the full-width mask idiom back to copysignl. */
+    volatile unsigned char *a = (unsigned char *)&x;
+    const unsigned char *b = (const unsigned char *)&y;
+    a[sizeof x - 1] = (a[sizeof x - 1] & 0x7f) | (b[sizeof y - 1] & 0x80);
+    return x;
 }
 
 double copysign(double, double) __attribute__((alias("copysignl")));

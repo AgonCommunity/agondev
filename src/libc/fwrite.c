@@ -24,28 +24,26 @@ Return Value
 
 size_t fwrite(const void *__restrict ptr, size_t size, size_t count, FILE *__restrict stream)
 {
-    size_t nbytes;
+    if (!size || !count || !stream || stream == stdin) return 0;
     size_t len = size * count;
-
-    if (stream == NULL || stream == stdin) return 0;
-
-    // For stdout & stderr write characters one by one using fputc upto size*count characters
-
-    if (stream == stdout || stream == stderr)
+    if (len / size != count)
     {
-        char *p = (char *)ptr;
-
-        for ( nbytes = 0; nbytes < len; nbytes++ )
-        {
-            if (putchar(*p++) == EOF) break;
-        }
-        return nbytes / size;
+        stream->err = 1;
+        return 0;
     }
 
-    // For regular file use mos_fwrite
-
-    nbytes = mos_fwrite( stream->fhandle, (char *)ptr, len );
-    if ( nbytes != len ) stream->err = 1;
-
+    /* Preserve the selected stream and translate LF exactly as fputc does. */
+    size_t nbytes;
+    if (stream->text_mode || stream->fhandle >= FH_STDIN)
+    {
+        const unsigned char *p = ptr;
+        for (nbytes = 0; nbytes < len; ++nbytes)
+            if (fputc(p[nbytes], stream) == EOF) break;
+    }
+    else
+    {
+        nbytes = mos_fwrite(stream->fhandle, (char *)ptr, len);
+        if (nbytes != len) stream->err = 1;
+    }
     return nbytes / size;
 }

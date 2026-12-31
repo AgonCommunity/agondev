@@ -36,5 +36,13 @@ long int ftell(FILE *stream)
 
     FIL *file_struct = mos_getfil( stream->fhandle );
 
-    return (long)(file_struct->fptr);
+    if (!file_struct)
+    {
+        errno = EINVAL;
+        return -1L;
+    }
+    long position = (long)file_struct->fptr;
+    /* Use the same logical position as fseek(..., SEEK_CUR). */
+    if (stream->has_unget_char && position > 0) --position;
+    return position;
 }

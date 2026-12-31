@@ -1,12 +1,7 @@
 #include <math.h>
 
+/* Evaluate in binary64 to limit cancellation, then round once to float. */
 float erff(float x)
 {
-    return 1 - erfcf(x);
+    return (float)erfl(x);
 }
-
-
-//long double erfl(long double x)
-//{
-//    return 1 - erfcl(x);
-//}

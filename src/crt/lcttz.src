@@ -1,0 +1,14 @@
+.assume adl=1
+	.section .text
+; cttz(x) = ctlz(bitreverse(x)), including cttz(0) = width.
+; Return the count in A and preserve the input like the ctlz helpers.
+
+	.global __lcttz
+__lcttz:
+	push de
+	push hl
+	call __lbitrev
+	call __lctlz
+	pop hl
+	pop de
+	ret

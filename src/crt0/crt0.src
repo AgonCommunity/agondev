@@ -265,9 +265,11 @@ _exit:		 			; if called exit() unwanted return address (to be discarded)
 .function_loop:
 	ld	hl,(ix+1+0) 	    ; pointer to next item in linked list
 	ld	(exit_functions),hl ; save it in the exit_functions (pointer to list top)
-	pop	hl       			; on 1st time round loop, this is a pop for the push at ___exithl:
+    pop hl                  ; discard the return address (or dummy after main)
+    pop hl                  ; status passed to exit
+    push hl                 ; retain status and dummy for the next handler
+    push hl
 	ld	de,(ix+1+2*3)	    ; on_exit() void *arg parameter
-    push hl                 ; juggle stack so that have DE on stack above a copy of HL
     push de
     push hl
 	ld	hl,(ix+1+1*3)   	; on_exit() / atexit() *func() parameter - pointer to func to call
@@ -627,8 +629,9 @@ _on_exit:
 .endr
     push bc
     push bc
-	ex	de,hl 			; get return address in hl
-	jp	(hl) 			; and return
+    push de                 ; return address
+    ld hl,0                 ; registration succeeded
+    ret
 
 	.section	.data
 	local	exit_functions		

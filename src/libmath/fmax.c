@@ -2,6 +2,8 @@
 
 float fmaxf(float x, float y)
 {
-    if (x != y) return x < y ? y : x;
-    return signbit(x) || isnan(x) ? y : x;
+    if (isnan(x)) return y;
+    if (isnan(y)) return x;
+    if (x == 0 && y == 0) return signbit(x) ? y : x;
+    return x > y ? x : y;
 }

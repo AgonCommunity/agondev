@@ -67,9 +67,10 @@ int fgetc(FILE *stream)
             if (next == '\n')
                 return '\n';
 
-            /* Lone CR: preserve the look-ahead byte for the next read. */
-            stream->unget_char = next;
-            stream->has_unget_char = 1;
+            /* Put the physical byte back before text translation. It may
+               itself start a CRLF pair. Keep ungetc available to the caller. */
+            if (fseek(stream, -1L, SEEK_CUR) != 0)
+                stream->err = 1;
             return '\r';
         }
 

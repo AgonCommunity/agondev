@@ -26,3 +26,12 @@ compile with 64-bit double literals by default, use long double entry
 points, and export unsuffixed aliases in libagon.a. The eZ80 port
 uses explicit 32-bit words. Its private fdlibm.h assumes little-endian
 storage. SoftFloat supplies sqrt, fma, rounding and IEEE remainder.
+
+## Accuracy exceptions
+
+The float entry points erff, erfcf, lgammaf and tgammaf deliberately
+use the binary64 implementations before rounding to float. This avoids
+the cancellation and sign errors in the previous approximations. Calling
+these functions can increase code size and execution time in programs
+that otherwise use only binary32. See tests/readme.md for the accuracy
+vectors and regression budgets.

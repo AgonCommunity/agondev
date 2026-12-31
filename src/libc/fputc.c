@@ -26,20 +26,17 @@ void fput_char( int c, FILE *stream );
 
 int fputc(int c, FILE *stream)
 {
-    int ret = c;
-
-    if (stream == NULL || stream == stdin) ret = EOF;
-    else {
-        if ( stream->text_mode && c == '\n' ) fput_char( '\r', stream );
-        fput_char( c, stream );
+    if (!stream) return EOF;
+    if (stream == stdin) {
+        stream->err = 1;
+        return EOF;
     }
 
-    if ( stream ) {
-        if (ret == EOF) stream->eof = 1;
-        if (ret != c) stream->err = 1;
-    }
-    
-    return ret;
+    /* Convert before testing for LF. Even -1 is output byte 0xff. */
+    unsigned char byte = (unsigned char)c;
+    if (stream->text_mode && byte == '\n') fput_char('\r', stream);
+    fput_char(byte, stream);
+    return byte;
 }
 
 void fput_char( int c, FILE *stream )
